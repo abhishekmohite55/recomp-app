@@ -1,69 +1,80 @@
 # Body Recomposition Protocol — React App
 
-## Local Setup
+A comprehensive web application designed to track and manage fitness progress, including custom diet plans, workout splits, supplement schedules, and body composition snapshots.
 
-```bash
-cd recomp-app
-npm install
-npm start
-```
+## Features
 
-Opens at http://localhost:3000
+- **Progress Snapshots**: Track weight, body fat percentage, muscle mass, and other metrics with interactive visual progress bars.
+- **Workout Split Management**: Customize and track weekly workout routines, categorized by push, pull, legs, or specific muscle groups.
+- **Diet Planning**: Build detailed meal plans, log food items, and monitor macros (protein, carbs, fats, calories) with real-time calculations.
+- **Firebase Integration**: Cloud-based data storage and retrieval using Firebase Firestore, ensuring data is synced across devices.
+- **Body Snapshot Parser**: Analyze physical progress using structured data from sources like `Body_snapshot.txt`.
 
-## Build for Production
+## Getting Started
+
+### Prerequisites
+
+- Node.js (v16 or higher recommended)
+- Firebase account
+
+### Local Setup
+
+1. **Clone the repository** (if you haven't already).
+
+2. **Install dependencies**:
+   ```bash
+   npm install
+   ```
+
+3. **Environment Setup**:
+   - Create a `.env` file in the root directory.
+   - Use `.env.example` as a reference.
+   - Add your Firebase project configuration keys:
+     ```env
+     VITE_FIREBASE_API_KEY="YOUR_API_KEY"
+     VITE_FIREBASE_AUTH_DOMAIN="YOUR_PROJECT_ID.firebaseapp.com"
+     VITE_FIREBASE_PROJECT_ID="YOUR_PROJECT_ID"
+     VITE_FIREBASE_STORAGE_BUCKET="YOUR_PROJECT_ID.firebasestorage.app"
+     VITE_FIREBASE_MESSAGING_SENDER_ID="YOUR_SENDER_ID"
+     VITE_FIREBASE_APP_ID="YOUR_APP_ID"
+     ```
+
+4. **Run the Development Server**:
+   ```bash
+   npm start
+   ```
+   *The app will open at `http://localhost:3000` (or the port specified).*
+
+## File Structure Highlights
+
+- `src/firebase.js`: Contains the Firebase initialization code.
+- `src/lib/firestore.js`: Utility functions for interacting with Firestore.
+- `Body_snapshot.txt`: An anonymized sample of InBody scan data used for progress tracking and testing the app's parsing capabilities. 
+- `.env.example`: A template for the environment variables required to run the application securely.
+
+## Building for Production
+
+To create an optimized production build:
 
 ```bash
 npm run build
 ```
 
-Creates a `build/` folder — ready to deploy.
+This creates a `dist/` or `build/` folder ready for deployment.
 
 ---
 
-## Free Hosting Options
+## Deployment Options
 
-### Option 1: Vercel (Recommended — easiest)
-1. Go to https://vercel.com → Sign up free
-2. Install CLI: `npm i -g vercel`
-3. Run: `vercel` inside the project folder
-4. Follow prompts → Live in 60 seconds
-5. Free custom domain: yourname.vercel.app
+### Vercel (Recommended)
+1. Install Vercel CLI: `npm i -g vercel`
+2. Run `vercel` in the project root and follow the prompts.
 
-### Option 2: Netlify
-1. Go to https://netlify.com → Sign up free
-2. Run `npm run build`
-3. Drag the `build/` folder onto netlify.com/drop
-4. Instant deploy → yourname.netlify.app
+### Firebase Hosting
+1. Install Firebase tools: `npm install -g firebase-tools`
+2. Run `firebase login` and `firebase init` (select Hosting).
+3. Run `firebase deploy`.
 
-### Option 3: GitHub Pages
-1. Push to GitHub
-2. Run: `npm install --save-dev gh-pages`
-3. Add to package.json: `"homepage": "https://yourusername.github.io/recomp-app"`
-4. Add scripts: `"predeploy": "npm run build"`, `"deploy": "gh-pages -d build"`
-5. Run: `npm run deploy`
-
----
-
-## Features
-
-- **Workout editing**: Add/edit/delete exercises, muscle groups per day
-- **Diet editing**: Add/edit/delete food items per meal with live macro calculation
-- **Auto macro tracking**: Calories, protein, carbs, fats calculated automatically
-- **Print diet plan**: A4-optimised print layout from the diet tab
-- **Persistent storage**: All changes saved in browser localStorage
-- **API-ready**: Diet macros calculated per food item, ready for nutrition API integration
-
-## Future API Integration (Nutrition)
-
-The diet data structure is ready for API integration. Each food item has:
-```json
-{ "name": "Chicken breast", "quantity": "180g", "protein": 42, "carbs": 0, "fats": 4, "calories": 204 }
-```
-
-When integrating a nutrition API (e.g. Open Food Facts, USDA FoodData):
-1. Add a search input in the FoodModal
-2. Call the API with the food name
-3. Auto-populate protein/carbs/fats/calories from the response
-4. User confirms and saves
-
-The calculation layer is already built — just connect the data source.
+### Netlify
+1. Run `npm run build`.
+2. Drag and drop the build folder into Netlify's web interface.

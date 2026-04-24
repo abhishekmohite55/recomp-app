@@ -1,0 +1,318 @@
+--- REPORT START ---
+
+[Patient Information]
+- Parameter: ID
+  Value: 6969696969
+  Unit: N/A
+  Reference Range: Not Provided
+
+- Parameter: Height
+  Value: 180
+  Unit: cm
+  Reference Range: Not Provided
+
+- Parameter: Age
+  Value: 26
+  Unit: years
+  Reference Range: Not Provided
+
+- Parameter: Gender
+  Value: Male
+  Unit: N/A
+  Reference Range: Not Provided
+
+- Parameter: Test Date / Time
+  Value: 15.03.2026 08:45
+  Unit: N/A
+  Reference Range: Not Provided
+
+- Parameter: Facility
+  Value: FITZONE GYM, Baner
+  Unit: N/A
+  Reference Range: Not Provided
+
+- Parameter: Device
+  Value: InBody270
+  Unit: N/A
+  Reference Range: Not Provided
+
+---
+
+[Body Composition Analysis]
+- Parameter: Total Body Water
+  Value: 48.2
+  Unit: L
+  Reference Range: 43.3 – 52.9
+
+- Parameter: Protein
+  Value: 13.2
+  Unit: kg
+  Reference Range: 11.6 – 15.2
+
+- Parameter: Mineral
+  Value: 4.60
+  Unit: kg
+  Reference Range: 4.00 – 4.89
+
+- Parameter: Body Fat Mass
+  Value: 18.5
+  Unit: kg
+  Reference Range: 9.2 – 18.5
+
+- Parameter: Weight
+  Value: 85.0
+  Unit: kg
+  Reference Range: 65.1 – 88.1
+
+---
+
+[Muscle-Fat Analysis]
+- Parameter: Weight
+  Value: 85.0
+  Unit: kg
+  Reference Range: Not Provided
+
+- Parameter: SMM (Skeletal Muscle Mass)
+  Value: 38.5
+  Unit: kg
+  Reference Range: Not Provided
+
+- Parameter: Body Fat Mass
+  Value: 18.5
+  Unit: kg
+  Reference Range: Not Provided
+
+---
+
+[Obesity Analysis]
+- Parameter: BMI (Body Mass Index)
+  Value: 24.7
+  Unit: kg/m²
+  Reference Range: 18.5 – 25.0 (Normal)
+
+- Parameter: PBF (Percent Body Fat)
+  Value: 21.5
+  Unit: %
+  Reference Range: 10.0 – 20.0 (Normal)
+
+---
+
+[InBody Score]
+- Parameter: InBody Score
+  Value: 82
+  Unit: Points
+  Reference Range: /100
+
+---
+
+[Weight Control]
+- Parameter: Target Weight
+  Value: 78.0
+  Unit: kg
+  Reference Range: Not Provided
+
+- Parameter: Weight Control
+  Value: -7.0
+  Unit: kg
+  Reference Range: Not Provided
+
+- Parameter: Fat Control
+  Value: -7.5
+  Unit: kg
+  Reference Range: Not Provided
+
+- Parameter: Muscle Control
+  Value: +0.5
+  Unit: kg
+  Reference Range: Not Provided
+
+---
+
+[Obesity Evaluation]
+- Parameter: BMI Classification
+  Value: Normal
+  Unit: N/A
+  Reference Range: Normal / Under / Slightly Over / Over
+
+- Parameter: PBF Classification
+  Value: Slightly Over
+  Unit: N/A
+  Reference Range: Normal / Under / Slightly Over / Over
+
+---
+
+[Waist-Hip Ratio]
+- Parameter: Waist-Hip Ratio
+  Value: 0.92
+  Unit: N/A
+  Reference Range: 0.80 – 0.90
+
+---
+
+[Visceral Fat Level]
+- Parameter: Visceral Fat Level
+  Value: 8
+  Unit: Level
+  Reference Range: Low – 10 – High
+
+---
+
+[Research Parameters]
+- Parameter: Fat Free Mass
+  Value: 66.5
+  Unit: kg
+  Reference Range: 58.9 – 71.9
+
+- Parameter: Basal Metabolic Rate
+  Value: 1755
+  Unit: kcal
+  Reference Range: 1898 – 2238
+
+- Parameter: Obesity Degree
+  Value: 108
+  Unit: %
+  Reference Range: 90 – 110
+
+- Parameter: SMI (Skeletal Muscle Index)
+  Value: 8.2
+  Unit: kg/m²
+  Reference Range: Not Provided
+
+- Parameter: Recommended Calorie Intake
+  Value: 2500
+  Unit: kcal
+  Reference Range: Not Provided
+
+---
+
+[Segmental Lean Analysis]
+- Parameter: Right Arm Lean Mass
+  Value: 4.10
+  Unit: kg
+  Reference Range: Normal
+
+- Parameter: Left Arm Lean Mass
+  Value: 4.05
+  Unit: kg
+  Reference Range: Normal
+
+- Parameter: Trunk Lean Mass
+  Value: 30.5
+  Unit: kg
+  Reference Range: Normal
+
+- Parameter: Right Leg Lean Mass
+  Value: 10.50
+  Unit: kg
+  Reference Range: Normal
+
+- Parameter: Left Leg Lean Mass
+  Value: 10.40
+  Unit: kg
+  Reference Range: Normal
+
+---
+
+[Segmental Fat Analysis]
+- Parameter: Right Arm Fat Mass
+  Value: 1.0
+  Unit: kg
+  Reference Range: Normal
+
+- Parameter: Left Arm Fat Mass
+  Value: 1.1
+  Unit: kg
+  Reference Range: Normal
+
+- Parameter: Trunk Fat Mass
+  Value: 10.5
+  Unit: kg
+  Reference Range: Slightly Over
+
+- Parameter: Right Leg Fat Mass
+  Value: 2.5
+  Unit: kg
+  Reference Range: Normal
+
+- Parameter: Left Leg Fat Mass
+  Value: 2.4
+  Unit: kg
+  Reference Range: Normal
+
+---
+
+[Impedance]
+- Parameter: Right Arm (RA) – 20 kHz
+  Value: 295.0
+  Unit: Ω
+  Reference Range: Not Provided
+
+- Parameter: Left Arm (LA) – 20 kHz
+  Value: 300.2
+  Unit: Ω
+  Reference Range: Not Provided
+
+- Parameter: Trunk (TR) – 20 kHz
+  Value: 25.3
+  Unit: Ω
+  Reference Range: Not Provided
+
+- Parameter: Right Leg (RL) – 20 kHz
+  Value: 270.1
+  Unit: Ω
+  Reference Range: Not Provided
+
+- Parameter: Left Leg (LL) – 20 kHz
+  Value: 275.8
+  Unit: Ω
+  Reference Range: Not Provided
+
+- Parameter: Right Arm (RA) – 100 kHz
+  Value: 260.3
+  Unit: Ω
+  Reference Range: Not Provided
+
+- Parameter: Left Arm (LA) – 100 kHz
+  Value: 268.9
+  Unit: Ω
+  Reference Range: Not Provided
+
+- Parameter: Trunk (TR) – 100 kHz
+  Value: 21.2
+  Unit: Ω
+  Reference Range: Not Provided
+
+- Parameter: Right Leg (RL) – 100 kHz
+  Value: 240.7
+  Unit: Ω
+  Reference Range: Not Provided
+
+- Parameter: Left Leg (LL) – 100 kHz
+  Value: 248.6
+  Unit: Ω
+  Reference Range: Not Provided
+
+---
+
+[Body Composition History]
+- Parameter: Weight (Most Recent)
+  Value: 85.0
+  Unit: kg
+  Reference Range: Not Provided
+
+- Parameter: SMM (Most Recent)
+  Value: 38.5
+  Unit: kg
+  Reference Range: Not Provided
+
+- Parameter: PBF (Most Recent)
+  Value: 21.5
+  Unit: %
+  Reference Range: Not Provided
+
+- Parameter: Test Date (Most Recent)
+  Value: 15.03.2026 08:45
+  Unit: N/A
+  Reference Range: Not Provided
+
+--- REPORT END ---
