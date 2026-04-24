@@ -64,10 +64,9 @@ function GroupModal({ onSave, onClose, initial }) {
   );
 }
 
-export default function Workout({ workout, setWorkout }) {
+export default function Workout({ workout, setWorkout, isEditing }) {
   const [activeDay, setActiveDay] = useState(0);
   const [modal, setModal] = useState(null); // { type, dayIdx, groupIdx, exIdx }
-  const [isEditing, setIsEditing] = useState(false);
 
   const day = workout[activeDay];
 
@@ -230,17 +229,6 @@ export default function Workout({ workout, setWorkout }) {
         )}
       </div>
 
-      {/* EDIT MODE TOGGLE */}
-      <div className="card no-print" style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div>
-          <div className="card-label" style={{ marginBottom: 2 }}>Edit Mode</div>
-          <div style={{ fontSize: 12, color: 'var(--muted)' }}>Enable to add, edit, or remove exercises.</div>
-        </div>
-        <label className="toggle-switch">
-          <input type="checkbox" checked={isEditing} onChange={e => setIsEditing(e.target.checked)} />
-          <span className="slider round"></span>
-        </label>
-      </div>
 
       {/* MODALS */}
       {modal?.type === 'addExercise' && (

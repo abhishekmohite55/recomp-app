@@ -253,11 +253,10 @@ function MealBlock({ meal, mealIdx, planType, isEditing, onEditMeal, onDeleteMea
   );
 }
 
-export default function Diet({ diet, setDiet }) {
+export default function Diet({ diet, setDiet, isEditing }) {
   const [planType, setPlanType] = useState('veg');
   const [modal, setModal] = useState(null);
   const [printing, setPrinting] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
 
   const plan = diet[planType];
   const totals = useMemo(() => calcMacros(plan.meals), [plan.meals]);
@@ -397,17 +396,6 @@ export default function Diet({ diet, setDiet }) {
         </button>
       )}
 
-      {/* EDIT MODE TOGGLE */}
-      <div className="card no-print" style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div>
-          <div className="card-label" style={{ marginBottom: 2 }}>Edit Mode</div>
-          <div style={{ fontSize: 12, color: 'var(--muted)' }}>Enable to add, edit, or remove meals and foods.</div>
-        </div>
-        <label className="toggle-switch">
-          <input type="checkbox" checked={isEditing} onChange={e => setIsEditing(e.target.checked)} />
-          <span className="slider round"></span>
-        </label>
-      </div>
 
       {/* WATER + SLEEP */}
       <div className="grid2" style={{ marginTop: 16 }}>
