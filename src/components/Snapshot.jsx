@@ -229,11 +229,15 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
   // Safe accessor to prevent crashes if segmental data is missing
   const seg = currentSnap.segmental || defaultData.segmental;
 
-  // Anthropometric calculations for "Ideal" values in kg
-  const heightInMeters = 1.87;
-  const idealWeight = (heightInMeters * heightInMeters) * 22;
-  const idealFat = idealWeight * 0.15;
-  const idealLean = idealWeight * 0.85;
+  // ── FFMI-based "Henry Cavill" physique target (Dynamic) ──
+  // FFMI 23.5 = elite natural physique ceiling (Cavill is ~23–24 at peak)
+  // Formula: idealLean = FFMI × height(m)²
+  const heightInMeters = activeHeight / 100;
+  const TARGET_FFMI = 23.5;          // Elite natural physique (Cavill-level)
+  const TARGET_FAT_PCT = 0.10;       // 10% body fat — lean but not shredded
+  
+  const idealLean = TARGET_FFMI * (heightInMeters * heightInMeters); 
+  const idealFat  = idealLean * (TARGET_FAT_PCT / (1 - TARGET_FAT_PCT)); 
 
   // Ideal kg for each segment
   const idealKg = {
