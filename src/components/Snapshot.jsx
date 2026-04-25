@@ -56,7 +56,7 @@ const defaultData = {
 
 // Gender-based body composition constants
 const BODY_CONSTANTS = {
-  Male:   { idealBmi: 22, idealFatPct: 0.15, idealLeanPct: 0.85 },
+  Male: { idealBmi: 22, idealFatPct: 0.15, idealLeanPct: 0.85 },
   Female: { idealBmi: 21, idealFatPct: 0.25, idealLeanPct: 0.75 }
 };
 
@@ -68,7 +68,7 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
   // Fallback height/gender for when InBody file doesn't include them
   const [fallbackHeight, setFallbackHeight] = useState(187);
   const [fallbackGender, setFallbackGender] = useState('Male');
-  
+
   const currentSnap = snapshots.find(s => s.id === selectedId) || snapshots[0] || defaultData;
   const compareSnap = compareId ? snapshots.find(s => s.id === compareId) : null;
   const isDefault = snapshots.length === 0;
@@ -103,7 +103,7 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
       }
 
       const parsedData = parseInBodyText(text);
-      
+
       if (!parsedData) {
         setUploadError('Failed to parse InBody data. The file format may be unsupported.');
         return;
@@ -114,7 +114,7 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
       if (!parsedData.weight || parsedData.weight <= 0) errors.push('Weight');
       if (!parsedData.date) errors.push('Test Date');
       if (!parsedData.muscleMass && !parsedData.fatMass) errors.push('Muscle/Fat Mass');
-      
+
       if (errors.length > 0) {
         setUploadError(`Missing critical data: ${errors.join(', ')}. Check that your InBody file is complete.`);
         return;
@@ -136,9 +136,9 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
         const id = `snap_${newTimestamp}`;
         const newSnap = { id, ...parsedData };
         await addSnapshot(newSnap);
-        
+
         // Refresh local state
-        setSnapshots(prev => [newSnap, ...prev].sort((a,b) => new Date(b.date) - new Date(a.date)));
+        setSnapshots(prev => [newSnap, ...prev].sort((a, b) => new Date(b.date) - new Date(a.date)));
         setSelectedId(id);
         setUploadError(null);
       } catch (err) {
@@ -228,31 +228,25 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
 
   // Safe accessor to prevent crashes if segmental data is missing
   const seg = currentSnap.segmental || defaultData.segmental;
-  
-  // ── FFMI-based "Henry Cavill" physique target (Dynamic) ──
-  // FFMI 23.5 = elite natural physique ceiling (Cavill is ~23–24 at peak)
-  // Formula: idealLean = FFMI × height(m)²
-  const heightInMeters = activeHeight / 100;
-  const TARGET_FFMI = 23.5;          // Elite natural physique (Cavill-level)
-  const TARGET_FAT_PCT = 0.10;       // 10% body fat — lean but not shredded
-  
-  const idealLean = TARGET_FFMI * (heightInMeters * heightInMeters); 
-  const idealFat  = idealLean * (TARGET_FAT_PCT / (1 - TARGET_FAT_PCT)); 
 
-  // Segmental distribution ratios (standard InBody proportions)
-  // Lean: trunk 43%, each leg 22%, each arm 7%
-  // Fat:  trunk 45%, each leg 20%, each arm 7.5%
+  // Anthropometric calculations for "Ideal" values in kg
+  const heightInMeters = 1.87;
+  const idealWeight = (heightInMeters * heightInMeters) * 22;
+  const idealFat = idealWeight * 0.15;
+  const idealLean = idealWeight * 0.85;
+
+  // Ideal kg for each segment
   const idealKg = {
-    fat:  { trunk: idealFat  * 0.45,  arm: idealFat  * 0.075, leg: idealFat  * 0.20 },
-    lean: { trunk: idealLean * 0.43,  arm: idealLean * 0.07,  leg: idealLean * 0.22 }
+    fat: { trunk: idealFat * 0.45, arm: idealFat * 0.075, leg: idealFat * 0.20 },
+    lean: { trunk: idealLean * 0.43, arm: idealLean * 0.07, leg: idealLean * 0.22 }
   };
   // e.g. lean arm target ~5.75 kg, lean leg target ~18.1 kg, lean trunk ~35.3 kg
   // e.g. fat  arm target ~0.68 kg, fat  leg target ~1.82 kg, fat  trunk ~4.1 kg
 
   // Visual bar max capacities — scaled up to fit elite targets with room to spare
   const maxCap = {
-    fat:  { trunk: 20, arm: 3,  leg: 6  },
-    lean: { trunk: 55, arm: 9,  leg: 25 }
+    fat: { trunk: 20, arm: 3, leg: 6 },
+    lean: { trunk: 55, arm: 9, leg: 25 }
   };
 
   const getFatProps = (val, part) => {
@@ -287,7 +281,7 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
 
   // Build comparison data when a compare snapshot is selected
   const showComparison = compareSnap && compareSnap.id !== currentSnap.id;
-  const daysBetween = showComparison 
+  const daysBetween = showComparison
     ? Math.round((new Date(currentSnap.date) - new Date(compareSnap.date)) / (1000 * 60 * 60 * 24))
     : 0;
 
@@ -298,13 +292,13 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
           <div className="sec-title">Body Snapshot</div>
           <div className="sec-sub">InBody analysis — {new Date(currentSnap.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
         </div>
-        
+
         {/* Dropdown & Upload Controls */}
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <select 
-            className="form-input" 
-            style={{ width: 'auto', padding: '6px 12px' }} 
-            value={selectedId} 
+          <select
+            className="form-input"
+            style={{ width: 'auto', padding: '6px 12px' }}
+            value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
           >
             {snapshots.map(s => (
@@ -314,7 +308,7 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
             ))}
             {isDefault && <option value="default">Sample Data (01 Apr 2026)</option>}
           </select>
-          
+
           <label className="btn btn-outline-red" style={{ cursor: 'pointer', margin: 0 }}>
             + Upload Txt
             <input type="file" accept=".txt" style={{ display: 'none' }} onChange={handleFileUpload} />
@@ -363,21 +357,21 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
           <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
             <div>
               <label className="form-label">Height (cm)</label>
-              <input 
-                type="number" 
-                className="form-input" 
-                style={{ width: 100 }} 
-                value={fallbackHeight} 
+              <input
+                type="number"
+                className="form-input"
+                style={{ width: 100 }}
+                value={fallbackHeight}
                 onChange={(e) => setFallbackHeight(Number(e.target.value) || 170)}
                 min={100} max={230}
               />
             </div>
             <div>
               <label className="form-label">Gender</label>
-              <select 
-                className="form-input" 
-                style={{ width: 120 }} 
-                value={fallbackGender} 
+              <select
+                className="form-input"
+                style={{ width: 120 }}
+                value={fallbackGender}
                 onChange={(e) => setFallbackGender(e.target.value)}
               >
                 <option value="Male">Male</option>
@@ -416,11 +410,38 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
         </div>
       </div>
 
+
+
+      <div className="card">
+        <div className="card-label">6-month recomposition targets</div>
+        <table className="target-table">
+          <thead>
+            <tr><th>Metric</th><th>Current</th><th>Target</th><th>Gap</th></tr>
+          </thead>
+          <tbody>
+            {[
+              ['Body fat %', `${currentSnap.bodyFatPct}%`, '15–17%', `${(16 - currentSnap.bodyFatPct).toFixed(1)}%`],
+              ['Muscle mass', `${currentSnap.muscleMass} kg`, '43–45 kg', `+${(44 - currentSnap.muscleMass).toFixed(1)} kg`],
+              ['Visceral fat', `Level ${currentSnap.visceralFat}`, 'Level 6–7', `${6 - currentSnap.visceralFat} lvls`],
+              ['InBody score', `${currentSnap.score}`, '83–87', `+${85 - currentSnap.score} pts`],
+              ['Weight', `${currentSnap.weight} kg`, '82-84 kg', `${(83 - currentSnap.weight).toFixed(1)} kg`],
+            ].map(([m, c, t, g]) => (
+              <tr key={m}>
+                <td>{m}</td>
+                <td style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: 'var(--red)' }}>{c}</td>
+                <td className="target-good">{t}</td>
+                <td style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'DM Mono, monospace' }}>{g}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
       {/* ── Progress Comparison ── */}
       {!isDefault && snapshots.length >= 2 && (
         <div className="card">
           <div className="card-label">Progress comparison</div>
-          
+
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'DM Mono, monospace', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
               Compare with:
@@ -451,11 +472,12 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
             <div className="trend-grid">
               {[
                 { label: 'Weight',       current: currentSnap.weight,     prev: compareSnap.weight,     unit: 'kg', invert: true,  icon: '⚖️' },
-                { label: 'Fat Mass',      current: currentSnap.fatMass,    prev: compareSnap.fatMass,    unit: 'kg', invert: true,  icon: '🔻' },
                 { label: 'Muscle Mass',   current: currentSnap.muscleMass, prev: compareSnap.muscleMass, unit: 'kg', invert: false, icon: '💪' },
+                { label: 'Fat Mass',      current: currentSnap.fatMass,    prev: compareSnap.fatMass,    unit: 'kg', invert: true,  icon: '🔻' },
                 { label: 'Body Fat %',    current: currentSnap.bodyFatPct, prev: compareSnap.bodyFatPct, unit: '%',  invert: true,  icon: '📊' },
-                { label: 'Visceral Fat',  current: currentSnap.visceralFat,prev: compareSnap.visceralFat,unit: '',   invert: true,  icon: '🎯', decimals: 0 },
+                { label: 'LBM (Lean)',    current: (currentSnap.weight - currentSnap.fatMass).toFixed(1), prev: (compareSnap.weight - compareSnap.fatMass).toFixed(1), unit: 'kg', invert: false, icon: '🧊' },
                 { label: 'InBody Score',  current: currentSnap.score,      prev: compareSnap.score,      unit: 'pts',invert: false, icon: '⭐' },
+                { label: 'Visceral Fat',  current: currentSnap.visceralFat,prev: compareSnap.visceralFat,unit: '',   invert: true,  icon: '🎯', decimals: 0 },
                 { label: 'BMR',           current: currentSnap.bmr,        prev: compareSnap.bmr,        unit: 'kcal',invert: false,icon: '🔥', decimals: 0 },
               ].map(m => (
                 <div key={m.label} className="trend-cell">
@@ -479,31 +501,6 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
           )}
         </div>
       )}
-
-      <div className="card">
-        <div className="card-label">6-month recomposition targets</div>
-        <table className="target-table">
-          <thead>
-            <tr><th>Metric</th><th>Current</th><th>Target</th><th>Gap</th></tr>
-          </thead>
-          <tbody>
-            {[
-              ['Body fat %', `${currentSnap.bodyFatPct}%`, '15–17%', `${(16 - currentSnap.bodyFatPct).toFixed(1)}%`],
-              ['Muscle mass', `${currentSnap.muscleMass} kg`, '43–45 kg', `+${(44 - currentSnap.muscleMass).toFixed(1)} kg`],
-              ['Visceral fat', `Level ${currentSnap.visceralFat}`, 'Level 6–7', `${6 - currentSnap.visceralFat} lvls`],
-              ['InBody score', `${currentSnap.score}`, '83–87', `+${85 - currentSnap.score} pts`],
-              ['Weight', `${currentSnap.weight} kg`, '82-84 kg', `${(83 - currentSnap.weight).toFixed(1)} kg`],
-            ].map(([m,c,t,g]) => (
-              <tr key={m}>
-                <td>{m}</td>
-                <td style={{ fontFamily: 'DM Mono, monospace', fontSize: 12, color: 'var(--red)' }}>{c}</td>
-                <td className="target-good">{t}</td>
-                <td style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'DM Mono, monospace' }}>{g}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </div>
   );
 }
