@@ -98,7 +98,7 @@ function App() {
             [`${snapshots[0]?.weight || 92.5} kg`, 'Current weight'], 
             [`${snapshots[0]?.bodyFatPct || 24}%`, 'Body fat'], 
             [`${snapshots[0]?.muscleMass || 40.0} kg`, 'Muscle mass'], 
-            ['187 cm', 'Height'], 
+            [`${snapshots[0]?.height || 187} cm`, 'Height'], 
             ['23 yr', 'Age'] 
           ].map(([v,l]) => (
             <div key={l} className="hero-stat">

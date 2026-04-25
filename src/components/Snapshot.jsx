@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addSnapshot } from '../lib/firestore';
+import { addSnapshot, deleteSnapshot } from '../lib/firestore';
 
 function ProgBar({ name, val, label, width, color, badge, badgeClass, rangeLeft, rangeWidth }) {
   return (
@@ -20,6 +20,22 @@ function ProgBar({ name, val, label, width, color, badge, badgeClass, rangeLeft,
   );
 }
 
+/* ── Delta indicator for trend comparison ── */
+function Delta({ current, previous, unit, invert = false, decimals = 1 }) {
+  const diff = current - previous;
+  if (diff === 0) return <span className="delta delta-neutral">—</span>;
+  const isPositive = diff > 0;
+  // For fat/visceral, lower is better (invert), for muscle/score, higher is better
+  const isGood = invert ? !isPositive : isPositive;
+  const arrow = isPositive ? '▲' : '▼';
+  const cls = isGood ? 'delta-good' : 'delta-bad';
+  return (
+    <span className={`delta ${cls}`}>
+      {arrow} {Math.abs(diff).toFixed(decimals)}{unit}
+    </span>
+  );
+}
+
 const defaultData = {
   id: 'default',
   date: '2026-04-01T19:07:00Z',
@@ -30,39 +46,119 @@ const defaultData = {
   visceralFat: 10,
   bmr: 1888,
   score: 75,
+  height: 187,
+  gender: 'Male',
   segmental: {
     fat: { trunk: 12.7, leftArm: 1.3, rightArm: 1.2, leftLeg: 2.8, rightLeg: 2.9 },
     lean: { trunk: 31.9, leftArm: 4.15, rightArm: 4.25, leftLeg: 10.82, rightLeg: 10.95 }
   }
 };
 
+// Gender-based body composition constants
+const BODY_CONSTANTS = {
+  Male:   { idealBmi: 22, idealFatPct: 0.15, idealLeanPct: 0.85 },
+  Female: { idealBmi: 21, idealFatPct: 0.25, idealLeanPct: 0.75 }
+};
+
 export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
   const [selectedId, setSelectedId] = useState(snapshots[0]?.id || 'default');
+  const [compareId, setCompareId] = useState(null);
+  const [uploadError, setUploadError] = useState(null);
+  const [showSettings, setShowSettings] = useState(false);
+  // Fallback height/gender for when InBody file doesn't include them
+  const [fallbackHeight, setFallbackHeight] = useState(187);
+  const [fallbackGender, setFallbackGender] = useState('Male');
   
   const currentSnap = snapshots.find(s => s.id === selectedId) || snapshots[0] || defaultData;
+  const compareSnap = compareId ? snapshots.find(s => s.id === compareId) : null;
   const isDefault = snapshots.length === 0;
+
+  // Determine height/gender: prefer snapshot data, fall back to user settings
+  const activeHeight = currentSnap.height || fallbackHeight;
+  const activeGender = currentSnap.gender || fallbackGender;
 
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    setUploadError(null);
+
+    // Validate file type
+    if (!file.name.endsWith('.txt')) {
+      setUploadError('Invalid file type. Please upload a .txt file from InBody.');
+      e.target.value = '';
+      return;
+    }
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      setUploadError('Failed to read file. Please try again.');
+    };
     reader.onload = async (event) => {
       const text = event.target.result;
+
+      // Validate it looks like an InBody report
+      if (!text.includes('Parameter') || !text.includes('Value')) {
+        setUploadError('This doesn\'t appear to be a valid InBody report. Expected "- Parameter:" and "Value:" fields.');
+        return;
+      }
+
       const parsedData = parseInBodyText(text);
-      if (parsedData) {
+      
+      if (!parsedData) {
+        setUploadError('Failed to parse InBody data. The file format may be unsupported.');
+        return;
+      }
+
+      // Validate critical fields
+      const errors = [];
+      if (!parsedData.weight || parsedData.weight <= 0) errors.push('Weight');
+      if (!parsedData.date) errors.push('Test Date');
+      if (!parsedData.muscleMass && !parsedData.fatMass) errors.push('Muscle/Fat Mass');
+      
+      if (errors.length > 0) {
+        setUploadError(`Missing critical data: ${errors.join(', ')}. Check that your InBody file is complete.`);
+        return;
+      }
+
+      // Check for duplicate date
+      const newTimestamp = new Date(parsedData.date).getTime();
+      const isDuplicate = snapshots.some(s => {
+        const existingTimestamp = new Date(s.date).getTime();
+        return Math.abs(existingTimestamp - newTimestamp) < 60000; // Within 1 minute
+      });
+      if (isDuplicate) {
+        setUploadError('A snapshot from this date/time already exists.');
+        return;
+      }
+
+      try {
         // Save to Firestore
-        const id = `snap_${new Date(parsedData.date).getTime()}`;
+        const id = `snap_${newTimestamp}`;
         const newSnap = { id, ...parsedData };
         await addSnapshot(newSnap);
         
         // Refresh local state
         setSnapshots(prev => [newSnap, ...prev].sort((a,b) => new Date(b.date) - new Date(a.date)));
         setSelectedId(id);
+        setUploadError(null);
+      } catch (err) {
+        setUploadError('Failed to save snapshot to cloud. Check your connection.');
       }
     };
     reader.readAsText(file);
     e.target.value = ''; // Reset input
+  };
+
+  const handleDelete = async () => {
+    if (isDefault || !currentSnap || currentSnap.id === 'default') return;
+    if (!window.confirm(`Delete snapshot from ${new Date(currentSnap.date).toLocaleDateString('en-GB')}? This cannot be undone.`)) return;
+
+    await deleteSnapshot(currentSnap.id);
+    const remaining = snapshots.filter(s => s.id !== currentSnap.id);
+    setSnapshots(remaining);
+    setSelectedId(remaining[0]?.id || 'default');
+    // Clear comparison if we deleted the compared snapshot
+    if (compareId === currentSnap.id) setCompareId(null);
   };
 
   const parseInBodyText = (text) => {
@@ -75,16 +171,29 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
     };
     const getNum = (param) => {
       const val = getVal(param);
-      return val ? parseFloat(val) : 0;
+      if (!val) return 0;
+      const num = parseFloat(val);
+      return isNaN(num) ? 0 : num;
     };
 
     const rawDate = getVal('Test Date / Time');
     let dateObj = new Date();
     if (rawDate) {
-      const [datePart, timePart] = rawDate.split(' ');
-      const [dd, mm, yyyy] = datePart.split('.');
-      dateObj = new Date(`${yyyy}-${mm}-${dd}T${timePart || '00:00'}:00`);
+      try {
+        const [datePart, timePart] = rawDate.split(' ');
+        const [dd, mm, yyyy] = datePart.split('.');
+        dateObj = new Date(`${yyyy}-${mm}-${dd}T${timePart || '00:00'}:00`);
+        if (isNaN(dateObj.getTime())) {
+          dateObj = new Date(); // Fallback to now if date parse fails
+        }
+      } catch {
+        dateObj = new Date();
+      }
     }
+
+    // Extract height and gender from the InBody file itself
+    const height = getNum('Height') || null;
+    const gender = getVal('Gender') || null;
 
     return {
       date: dateObj.toISOString(),
@@ -96,6 +205,8 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
       bmr: getNum('Basal Metabolic Rate'),
       score: getNum('InBody Score'),
       bmi: getNum('BMI (Body Mass Index)'),
+      height,
+      gender,
       segmental: {
         fat: {
           trunk: getNum('Trunk Fat Mass'),
@@ -118,11 +229,12 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
   // Safe accessor to prevent crashes if segmental data is missing
   const seg = currentSnap.segmental || defaultData.segmental;
   
-  // Anthropometric calculations for "Ideal" values in kg
-  const heightInMeters = 1.87; 
-  const idealWeight = (heightInMeters * heightInMeters) * 22; 
-  const idealFat = idealWeight * 0.15; 
-  const idealLean = idealWeight * 0.85; 
+  // Anthropometric calculations — now dynamic based on height & gender
+  const heightInMeters = activeHeight / 100;
+  const constants = BODY_CONSTANTS[activeGender] || BODY_CONSTANTS.Male;
+  const idealWeight = (heightInMeters * heightInMeters) * constants.idealBmi; 
+  const idealFat = idealWeight * constants.idealFatPct; 
+  const idealLean = idealWeight * constants.idealLeanPct; 
 
   // Ideal kg for each segment
   const idealKg = {
@@ -166,6 +278,12 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
     };
   };
 
+  // Build comparison data when a compare snapshot is selected
+  const showComparison = compareSnap && compareSnap.id !== currentSnap.id;
+  const daysBetween = showComparison 
+    ? Math.round((new Date(currentSnap.date) - new Date(compareSnap.date)) / (1000 * 60 * 60 * 24))
+    : 0;
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10, marginBottom: 4 }}>
@@ -175,7 +293,7 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
         </div>
         
         {/* Dropdown & Upload Controls */}
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <select 
             className="form-input" 
             style={{ width: 'auto', padding: '6px 12px' }} 
@@ -194,8 +312,74 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
             + Upload Txt
             <input type="file" accept=".txt" style={{ display: 'none' }} onChange={handleFileUpload} />
           </label>
+
+          {isEditing && !isDefault && (
+            <button
+              className="btn btn-outline-red"
+              style={{ margin: 0, opacity: 0.8 }}
+              onClick={handleDelete}
+              title="Delete this snapshot"
+            >
+              🗑 Delete
+            </button>
+          )}
+
+          {isEditing && (
+            <button
+              className="btn btn-ghost btn-sm"
+              style={{ margin: 0 }}
+              onClick={() => setShowSettings(!showSettings)}
+              title="Body settings"
+            >
+              ⚙ Settings
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Upload Error Banner */}
+      {uploadError && (
+        <div className="snap-error">
+          <span className="snap-error-icon">⚠</span>
+          <span>{uploadError}</span>
+          <button className="snap-error-close" onClick={() => setUploadError(null)}>✕</button>
+        </div>
+      )}
+
+      {/* Settings Panel — configurable height/gender when InBody file doesn't have them */}
+      {showSettings && isEditing && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="card-label">Body profile settings</div>
+          <div className="sec-sub" style={{ marginBottom: 12 }}>
+            These values are used when an InBody file doesn't include height/gender. Currently using: <strong style={{ color: 'var(--white)' }}>{activeHeight}cm, {activeGender}</strong>
+          </div>
+          <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div>
+              <label className="form-label">Height (cm)</label>
+              <input 
+                type="number" 
+                className="form-input" 
+                style={{ width: 100 }} 
+                value={fallbackHeight} 
+                onChange={(e) => setFallbackHeight(Number(e.target.value) || 170)}
+                min={100} max={230}
+              />
+            </div>
+            <div>
+              <label className="form-label">Gender</label>
+              <select 
+                className="form-input" 
+                style={{ width: 120 }} 
+                value={fallbackGender} 
+                onChange={(e) => setFallbackGender(e.target.value)}
+              >
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="stat-grid" style={{ marginTop: 12 }}>
         <div className="stat-cell"><div className="stat-val red">{currentSnap.fatMass}</div><div className="stat-lbl">Fat mass kg</div></div>
@@ -224,6 +408,70 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
           <ProgBar name="Left arm" color="#6b9ef5" {...getLeanProps(seg.lean.leftArm, 'arm')} />
         </div>
       </div>
+
+      {/* ── Progress Comparison ── */}
+      {!isDefault && snapshots.length >= 2 && (
+        <div className="card">
+          <div className="card-label">Progress comparison</div>
+          
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'DM Mono, monospace', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+              Compare with:
+            </span>
+            <select
+              className="form-input"
+              style={{ width: 'auto', padding: '5px 10px', fontSize: 12 }}
+              value={compareId || ''}
+              onChange={(e) => setCompareId(e.target.value || null)}
+            >
+              <option value="">— Select snapshot —</option>
+              {snapshots
+                .filter(s => s.id !== selectedId)
+                .map(s => (
+                  <option key={s.id} value={s.id}>
+                    {new Date(s.date).toLocaleDateString('en-GB')} ({s.weight}kg)
+                  </option>
+                ))}
+            </select>
+            {showComparison && (
+              <span className="badge badge-purple" style={{ fontSize: 10 }}>
+                {daysBetween > 0 ? `${daysBetween} days later` : daysBetween < 0 ? `${Math.abs(daysBetween)} days earlier` : 'Same day'}
+              </span>
+            )}
+          </div>
+
+          {showComparison ? (
+            <div className="trend-grid">
+              {[
+                { label: 'Weight',       current: currentSnap.weight,     prev: compareSnap.weight,     unit: 'kg', invert: true,  icon: '⚖️' },
+                { label: 'Fat Mass',      current: currentSnap.fatMass,    prev: compareSnap.fatMass,    unit: 'kg', invert: true,  icon: '🔻' },
+                { label: 'Muscle Mass',   current: currentSnap.muscleMass, prev: compareSnap.muscleMass, unit: 'kg', invert: false, icon: '💪' },
+                { label: 'Body Fat %',    current: currentSnap.bodyFatPct, prev: compareSnap.bodyFatPct, unit: '%',  invert: true,  icon: '📊' },
+                { label: 'Visceral Fat',  current: currentSnap.visceralFat,prev: compareSnap.visceralFat,unit: '',   invert: true,  icon: '🎯', decimals: 0 },
+                { label: 'InBody Score',  current: currentSnap.score,      prev: compareSnap.score,      unit: 'pts',invert: false, icon: '⭐' },
+                { label: 'BMR',           current: currentSnap.bmr,        prev: compareSnap.bmr,        unit: 'kcal',invert: false,icon: '🔥', decimals: 0 },
+              ].map(m => (
+                <div key={m.label} className="trend-cell">
+                  <div className="trend-icon">{m.icon}</div>
+                  <div className="trend-label">{m.label}</div>
+                  <div className="trend-values">
+                    <span className="trend-prev">{m.prev}{m.unit === '%' ? '%' : ''}</span>
+                    <span className="trend-arrow">→</span>
+                    <span className="trend-current">{m.current}{m.unit === '%' ? '%' : ''}</span>
+                  </div>
+                  <div className="trend-delta">
+                    <Delta current={m.current} previous={m.prev} unit={m.unit === '%' ? '%' : ` ${m.unit}`} invert={m.invert} decimals={m.decimals ?? 1} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--muted)', fontSize: 13 }}>
+              Select a snapshot above to compare progress over time
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="card">
         <div className="card-label">6-month recomposition targets</div>

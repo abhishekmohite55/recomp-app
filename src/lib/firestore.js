@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase";
 
 // Diet Plans
@@ -70,5 +70,13 @@ export const getSnapshots = async () => {
   } catch (e) {
     console.error("Error getting snapshots: ", e);
     return [];
+  }
+};
+
+export const deleteSnapshot = async (id) => {
+  try {
+    await deleteDoc(doc(db, "progress_snapshots", id));
+  } catch (e) {
+    console.error("Error deleting snapshot: ", e);
   }
 };

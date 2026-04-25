@@ -347,6 +347,61 @@ input:checked + .slider:before { transform: translateX(16px); background-color: 
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-actions { display: flex; gap: 8px; margin-top: 20px; justify-content: flex-end; }
 
+/* SNAPSHOT COMPARISON */
+.trend-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 2px;
+}
+.trend-cell {
+  background: var(--surface); padding: 14px 16px;
+  display: grid; grid-template-columns: 24px 1fr; grid-template-rows: auto auto;
+  column-gap: 10px; row-gap: 4px; align-items: center;
+  transition: background 0.15s;
+}
+.trend-cell:hover { background: var(--surface2); }
+.trend-icon { font-size: 16px; grid-row: span 2; align-self: center; }
+.trend-label {
+  font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+}
+.trend-values {
+  display: flex; align-items: center; gap: 6px; font-family: 'DM Mono', monospace; font-size: 13px;
+}
+.trend-prev { color: var(--muted); text-decoration: line-through; font-size: 11px; }
+.trend-arrow { color: var(--muted); font-size: 10px; }
+.trend-current { color: var(--white); font-weight: 500; }
+.trend-delta { grid-column: 2; }
+
+.delta {
+  font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.04em;
+  padding: 2px 8px; border-radius: 2px; font-weight: 500;
+}
+.delta-good { color: #4caf7a; background: rgba(31,122,69,0.15); }
+.delta-bad { color: var(--red); background: rgba(230,48,34,0.12); }
+.delta-neutral { color: var(--muted); background: var(--surface2); }
+
+/* SNAPSHOT UPLOAD ERROR */
+.snap-error {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px; margin-bottom: 14px;
+  background: rgba(230,48,34,0.08); border: 1px solid rgba(230,48,34,0.25);
+  border-left: 3px solid var(--red); border-radius: 2px;
+  font-size: 12px; color: var(--dim); line-height: 1.5;
+  animation: slideDown 0.2s ease-out;
+}
+.snap-error-icon { color: var(--red); font-size: 16px; flex-shrink: 0; }
+.snap-error-close {
+  margin-left: auto; background: none; border: none;
+  color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 6px;
+  transition: color 0.15s;
+}
+.snap-error-close:hover { color: var(--white); }
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* PRINT STYLES */
 @media print {
   .noise, .nav, .hero, .no-print { display: none !important; }
