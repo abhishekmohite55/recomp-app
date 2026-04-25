@@ -117,23 +117,31 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
 
   // Safe accessor to prevent crashes if segmental data is missing
   const seg = currentSnap.segmental || defaultData.segmental;
-  
-  // Anthropometric calculations for "Ideal" values in kg
-  const heightInMeters = 1.87; 
-  const idealWeight = (heightInMeters * heightInMeters) * 22; 
-  const idealFat = idealWeight * 0.15; 
-  const idealLean = idealWeight * 0.85; 
 
-  // Ideal kg for each segment
+  // ── FFMI-based "Henry Cavill" physique target (187cm male) ──
+  // FFMI 23.5 = elite natural physique ceiling (Cavill is ~23–24 at peak)
+  // Formula: idealLean = FFMI × height(m)²
+  // At 10% body fat: idealFat = idealLean × (10/90)
+  const heightInMeters = 1.87;
+  const TARGET_FFMI = 23.5;          // Elite natural physique (Cavill-level)
+  const TARGET_FAT_PCT = 0.10;       // 10% body fat — lean but not shredded
+  const idealLean = TARGET_FFMI * (heightInMeters * heightInMeters); // ~82.2 kg
+  const idealFat  = idealLean * (TARGET_FAT_PCT / (1 - TARGET_FAT_PCT)); // ~9.1 kg
+
+  // Segmental distribution ratios (standard InBody proportions)
+  // Lean: trunk 43%, each leg 22%, each arm 7%
+  // Fat:  trunk 45%, each leg 20%, each arm 7.5%
   const idealKg = {
-    fat: { trunk: idealFat * 0.45, arm: idealFat * 0.075, leg: idealFat * 0.20 },
-    lean: { trunk: idealLean * 0.43, arm: idealLean * 0.06, leg: idealLean * 0.20 }
+    fat:  { trunk: idealFat  * 0.45,  arm: idealFat  * 0.075, leg: idealFat  * 0.20 },
+    lean: { trunk: idealLean * 0.43,  arm: idealLean * 0.07,  leg: idealLean * 0.22 }
   };
+  // e.g. lean arm target ~5.75 kg, lean leg target ~18.1 kg, lean trunk ~35.3 kg
+  // e.g. fat  arm target ~0.68 kg, fat  leg target ~1.82 kg, fat  trunk ~4.1 kg
 
-  // Visual bar maximum capacities in kg (arbitrarily chosen to make the bars look naturally varied)
+  // Visual bar max capacities — scaled up to fit elite targets with room to spare
   const maxCap = {
-    fat: { trunk: 20, arm: 3, leg: 6 },
-    lean: { trunk: 50, arm: 6, leg: 20 }
+    fat:  { trunk: 20, arm: 3,  leg: 6  },
+    lean: { trunk: 55, arm: 9,  leg: 25 }
   };
 
   const getFatProps = (val, part) => {
