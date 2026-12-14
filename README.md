@@ -13,7 +13,7 @@
 
 ---
 
-`92.5 KG` · `24% BF` · `40 KG MUSCLE` · `187 CM` · `FFMI TARGET: 23.5`
+`GOOGLE SIGN-IN` · `PUBLIC DEMO` · `INBODY PARSER` · `FFMI TARGET: 23.5`
 
 </div>
 
@@ -58,6 +58,13 @@ No motivational quotes. No stock photos. Just numbers, bars, and the gap between
 - **Supplement cards** — Dosage, timing, and notes for each supplement
 - **Rules engine** — Do's and don'ts with visual icons for quick scanning
 
+### 🔐 Sign-in, Private Data & Public Demo
+- **Visitors see a demo** — An invented person's data from `src/data/demo.js`. No Firestore reads or writes. Edits and uploads stay in memory and reset on reload
+- **Google sign-in** — Each user's data is stored privately under `users/{uid}/` in Firestore. New users start with the demo workout and diet plans as a template, and upload their own InBody scans
+- **User limit** — At most `config/limits.maxUsers` people can join. The owner (`OWNER_UID` in `src/config.js` and `firestore.rules`) changes the limit in the app under **Users**, with no redeploy
+- **Delete my data** — Users can delete all their data, which frees their seat
+- **Enforced by Firestore rules** — `firestore.rules` checks ownership and the seat count on the server side, not just in the UI
+
 ### 🔧 Global Edit Mode
 - **Single toggle** in the hero section enables editing across all tabs
 - **Visual feedback** — Cards glow with a subtle red border when editing is active
@@ -67,7 +74,7 @@ No motivational quotes. No stock photos. Just numbers, bars, and the gap between
 
 ## The Science: Why FFMI 23.5?
 
-Most fitness apps use **BMI 22** as an "ideal" reference. That gives a 187cm male an ideal weight of ~77 kg — a skinny office worker, not an athlete. Your arms would show as "Normal" when they're actually undermuscled.
+Most fitness apps use **BMI 22** as an "ideal" reference. That gives a 172cm male an ideal weight of ~65 kg — a skinny office worker, not an athlete. Your arms would show as "Normal" when they're actually undermuscled.
 
 This app uses **Fat-Free Mass Index (FFMI)** instead:
 
@@ -78,16 +85,16 @@ idealFat  = idealLean × (targetBF% / (1 - targetBF%))
 
 | Reference | Weight | Lean Mass | Fat Mass | Body Fat |
 |-----------|--------|-----------|----------|----------|
-| BMI 22 (average person) | 76.9 kg | 65.3 kg | 11.5 kg | 15% |
-| **FFMI 23.5 (Cavill-level)** | **~91 kg** | **~82 kg** | **~9.1 kg** | **10%** |
+| BMI 22 (average person) | 65.1 kg | 55.3 kg | 9.8 kg | 15% |
+| **FFMI 23.5 (Cavill-level)** | **~77 kg** | **~69.5 kg** | **~7.7 kg** | **10%** |
 
-At FFMI 23.5, the segmental targets become genuinely challenging:
+At FFMI 23.5 (example: 172 cm), the segmental targets become genuinely challenging:
 
 | Segment | Lean Target | Fat Target |
 |---------|------------|------------|
-| Trunk | 35.3 kg | 4.1 kg |
-| Each Leg | 18.1 kg | 1.8 kg |
-| Each Arm | 5.75 kg | 0.68 kg |
+| Trunk | 29.9 kg | 3.5 kg |
+| Each Leg | 15.3 kg | 1.5 kg |
+| Each Arm | 4.9 kg | 0.58 kg |
 
 Now the bars tell the truth.
 
@@ -103,9 +110,10 @@ recomp-app/
 │
 ├── src/
 │   ├── index.jsx              # React DOM render
-│   ├── App.jsx                # Root component, tab routing, Firestore sync
+│   ├── App.jsx                # Root component, login, demo/owner mode, Firestore sync
 │   ├── App.css                # Full design system (brutalist dark theme)
-│   ├── firebase.js            # Firebase initialization
+│   ├── firebase.js            # Firebase + Auth initialization
+│   ├── config.js              # Owner UID (must match firestore.rules)
 │   │
 │   ├── components/
 │   │   ├── Snapshot.jsx       # InBody parser, FFMI engine, comparison trends
@@ -115,12 +123,14 @@ recomp-app/
 │   │   └── Rules.jsx          # Do's and don'ts display
 │   │
 │   ├── data/
-│   │   └── defaults.js        # Fallback workout & diet data
+│   │   └── demo.js            # Invented demo data for visitors
 │   │
 │   └── lib/
-│       └── firestore.js       # Firestore CRUD (diet, workout, snapshots)
+│       └── firestore.js       # Firestore CRUD per user + seat limit
 │
-├── Body_snapshot.txt           # Sample InBody scan for testing
+├── firestore.rules             # Per-user data + user limit security rules
+├── tests/demo.test.js          # Checks that the demo numbers add up (npm test)
+├── Body_snapshot.txt           # Demo InBody scan for testing uploads
 └── database_schema.json        # Firestore collection structure
 ```
 
@@ -156,6 +166,9 @@ cp .env.example .env
 # 4. Run
 npm start
 # → http://localhost:5173
+
+# 5. Test the demo data
+npm test
 ```
 
 ---
