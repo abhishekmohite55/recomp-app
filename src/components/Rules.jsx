@@ -1,15 +1,15 @@
 export default function Rules() {
   const rules = [
-    { type: 'no', text: '<strong>No dirty bulk.</strong> You have 22.2 kg of fat and visceral fat at level 10. Eating everything in sight makes this worse.' },
-    { type: 'no', text: '<strong>No maida, fried food, or packaged snacks.</strong> Your trunk fat will not move while these are in your diet. Remove them completely.' },
-    { type: 'no', text: '<strong>No sugar.</strong> One fruit maximum per day outside the meal plan. No juice, no sweets, no biscuits.' },
-    { type: 'no', text: '<strong>No alcohol.</strong> Kills testosterone, spikes cortisol, destroys recovery. Zero tolerance during this phase.' },
-    { type: 'no', text: '<strong>No meal skipping.</strong> Miss a meal = miss a protein synthesis window = miss muscle growth.' },
-    { type: 'no', text: '<strong>No stagnant weights.</strong> Add 1 rep or 2.5 kg every week on each lift. Zero progressive overload = zero growth. Period.' },
-    { type: 'yes', text: '<strong>Face pulls every shoulder day.</strong> Directly protects your rotator cuff. Non-negotiable.' },
-    { type: 'yes', text: '<strong>Stop sharp shoulder pain immediately.</strong> Dull pump = fine. Sharp/shooting pain = stop that exercise.' },
-    { type: 'yes', text: '<strong>Retest BCA after exactly 12 weeks.</strong> Every decision from that point gets made on real data.' },
-    { type: 'yes', text: '<strong>Sleep 8 hours minimum.</strong> Muscle is built during sleep, not in the gym.' },
+    { type: 'no', text: '<strong>No dirty bulk.</strong> Slow, steady fat loss keeps the muscle you build. Eating everything in sight undoes it.' },
+    { type: 'no', text: '<strong>No fried food or packaged snacks.</strong> They make it hard to stay in a deficit while hitting protein.' },
+    { type: 'no', text: '<strong>No sugary drinks.</strong> Water, black coffee or tea. Fruit is fine inside the meal plan.' },
+    { type: 'no', text: '<strong>Limit alcohol.</strong> It hurts sleep and recovery and adds calories with no protein.' },
+    { type: 'no', text: '<strong>No meal skipping.</strong> Spread protein across the day to support muscle growth.' },
+    { type: 'no', text: '<strong>No stagnant weights.</strong> Add a rep or a little weight each week. Progressive overload drives growth.' },
+    { type: 'yes', text: '<strong>Warm up every session.</strong> 5–10 minutes of light cardio plus lighter sets of the first lift.' },
+    { type: 'yes', text: '<strong>Use good form over heavy weight.</strong> Stop any exercise that causes sharp pain.' },
+    { type: 'yes', text: '<strong>Retest body composition every 6–8 weeks.</strong> Make changes based on data, not guesswork.' },
+    { type: 'yes', text: '<strong>Sleep 7–9 hours.</strong> Muscle is built during recovery, not in the gym.' },
   ];
 
   return (

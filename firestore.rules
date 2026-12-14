@@ -1,0 +1,45 @@
+rules_version = '2';
+
+// Recomp Protocol: each signed-in user can read and write only their own data
+// (users/{uid}/...). At most config/limits.maxUsers people can join; the owner
+// can change that number in the app and doesn't take a seat.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner() { return signedIn() && request.auth.uid == 'Wsju1AVDAQXvIixojyrUN2jIEZP2'; }
+    function limits() { return /databases/$(database)/documents/config/limits; }
+    function member(uid) { return /databases/$(database)/documents/members/$(uid); }
+
+    match /config/limits {
+      allow read: if signedIn();
+      allow write: if isOwner();
+      // Joining: count goes up by exactly 1, stays within maxUsers,
+      // and the user's member doc is created in the same transaction.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userCount'])
+        && ((request.resource.data.userCount == resource.data.userCount + 1
+             && request.resource.data.userCount <= resource.data.maxUsers
+             && !exists(member(request.auth.uid))
+             && existsAfter(member(request.auth.uid)))
+         || (request.resource.data.userCount == resource.data.userCount - 1
+             && exists(member(request.auth.uid))
+             && !existsAfter(member(request.auth.uid))));
+    }
+
+    match /members/{uid} {
+      allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && getAfter(limits()).data.userCount == get(limits()).data.userCount + 1;
+      allow delete: if signedIn() && request.auth.uid == uid
+        && getAfter(limits()).data.userCount == get(limits()).data.userCount - 1;
+    }
+
+    match /users/{uid}/{document=**} {
+      allow read, write: if signedIn() && request.auth.uid == uid
+        && (isOwner() || exists(member(uid)));
+    }
+
+    // Everything else (including the old top-level collections) is denied.
+  }
+}

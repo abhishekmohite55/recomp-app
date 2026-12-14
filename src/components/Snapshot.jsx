@@ -36,22 +36,19 @@ function Delta({ current, previous, unit, invert = false, decimals = 1 }) {
   );
 }
 
+// Shown only when there are no snapshots yet. All zeros: never real or demo values.
+const emptySeg = { trunk: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 };
 const defaultData = {
   id: 'default',
-  date: '2026-04-01T19:07:00Z',
-  weight: 92.5,
-  fatMass: 22.2,
-  muscleMass: 40.0,
-  bodyFatPct: 24,
-  visceralFat: 10,
-  bmr: 1888,
-  score: 75,
-  height: 187,
-  gender: 'Male',
-  segmental: {
-    fat: { trunk: 12.7, leftArm: 1.3, rightArm: 1.2, leftLeg: 2.8, rightLeg: 2.9 },
-    lean: { trunk: 31.9, leftArm: 4.15, rightArm: 4.25, leftLeg: 10.82, rightLeg: 10.95 }
-  }
+  date: null,
+  weight: 0,
+  fatMass: 0,
+  muscleMass: 0,
+  bodyFatPct: 0,
+  visceralFat: 0,
+  bmr: 0,
+  score: 0,
+  segmental: { fat: emptySeg, lean: emptySeg }
 };
 
 // Gender-based body composition constants
@@ -60,13 +57,13 @@ const BODY_CONSTANTS = {
   Female: { idealBmi: 21, idealFatPct: 0.25, idealLeanPct: 0.75 }
 };
 
-export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
+export default function Snapshot({ isEditing, isDemo, uid, snapshots = [], setSnapshots }) {
   const [selectedId, setSelectedId] = useState(snapshots[0]?.id || 'default');
   const [compareId, setCompareId] = useState(null);
   const [uploadError, setUploadError] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   // Fallback height/gender for when InBody file doesn't include them
-  const [fallbackHeight, setFallbackHeight] = useState(187);
+  const [fallbackHeight, setFallbackHeight] = useState(175);
   const [fallbackGender, setFallbackGender] = useState('Male');
 
   const currentSnap = snapshots.find(s => s.id === selectedId) || snapshots[0] || defaultData;
@@ -132,10 +129,10 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
       }
 
       try {
-        // Save to Firestore
         const id = `snap_${newTimestamp}`;
         const newSnap = { id, ...parsedData };
-        await addSnapshot(newSnap);
+        // Demo: keep it in memory only. Signed in: save to Firestore.
+        if (!isDemo) await addSnapshot(uid, newSnap);
 
         // Refresh local state
         setSnapshots(prev => [newSnap, ...prev].sort((a, b) => new Date(b.date) - new Date(a.date)));
@@ -153,7 +150,12 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
     if (isDefault || !currentSnap || currentSnap.id === 'default') return;
     if (!window.confirm(`Delete snapshot from ${new Date(currentSnap.date).toLocaleDateString('en-GB')}? This cannot be undone.`)) return;
 
-    await deleteSnapshot(currentSnap.id);
+    try {
+      if (!isDemo) await deleteSnapshot(uid, currentSnap.id);
+    } catch (err) {
+      setUploadError('Failed to delete snapshot from cloud. Check your connection.');
+      return;
+    }
     const remaining = snapshots.filter(s => s.id !== currentSnap.id);
     setSnapshots(remaining);
     setSelectedId(remaining[0]?.id || 'default');
@@ -194,6 +196,7 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
     // Extract height and gender from the InBody file itself
     const height = getNum('Height') || null;
     const gender = getVal('Gender') || null;
+    const age = getNum('Age') || null;
 
     return {
       date: dateObj.toISOString(),
@@ -207,6 +210,7 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
       bmi: getNum('BMI (Body Mass Index)'),
       height,
       gender,
+      age,
       segmental: {
         fat: {
           trunk: getNum('Trunk Fat Mass'),
@@ -244,8 +248,8 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
     fat: { trunk: idealFat * 0.45, arm: idealFat * 0.075, leg: idealFat * 0.20 },
     lean: { trunk: idealLean * 0.43, arm: idealLean * 0.07, leg: idealLean * 0.22 }
   };
-  // e.g. lean arm target ~5.75 kg, lean leg target ~18.1 kg, lean trunk ~35.3 kg
-  // e.g. fat  arm target ~0.68 kg, fat  leg target ~1.82 kg, fat  trunk ~4.1 kg
+  // e.g. at 172 cm: lean arm ~4.9 kg, lean leg ~15.3 kg, lean trunk ~29.9 kg
+  // e.g. at 172 cm: fat  arm ~0.58 kg, fat  leg ~1.54 kg, fat  trunk ~3.5 kg
 
   // Visual bar max capacities — scaled up to fit elite targets with room to spare
   const maxCap = {
@@ -283,6 +287,17 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
     };
   };
 
+  // 6-month targets, derived from the current scan (no hardcoded personal goals)
+  const bodyConst = BODY_CONSTANTS[activeGender] || BODY_CONSTANTS.Male;
+  const leanNow = currentSnap.weight - currentSnap.fatMass;
+  const goal = {
+    bodyFat: Math.max(Math.round(currentSnap.bodyFatPct - 7), Math.round(bodyConst.idealFatPct * 100)),
+    muscle: Math.round(currentSnap.muscleMass + 3),
+    visceral: Math.max(currentSnap.visceralFat - 3, 1),
+    score: Math.min(currentSnap.score + 10, 100),
+  };
+  goal.weight = Math.round((leanNow + 2) / (1 - goal.bodyFat / 100));
+
   // Build comparison data when a compare snapshot is selected
   const showComparison = compareSnap && compareSnap.id !== currentSnap.id;
   const daysBetween = showComparison
@@ -294,7 +309,10 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10, marginBottom: 4 }}>
         <div>
           <div className="sec-title">Body Snapshot</div>
-          <div className="sec-sub">InBody analysis — {new Date(currentSnap.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
+          <div className="sec-sub">
+            {isDefault ? 'No snapshots yet — upload an InBody .txt file' : `InBody analysis — ${new Date(currentSnap.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`}
+            {isDemo && ' · Demo: uploads and deletes reset on reload'}
+          </div>
         </div>
 
         {/* Dropdown & Upload Controls */}
@@ -310,7 +328,7 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
                 {new Date(s.date).toLocaleDateString('en-GB')} ({s.weight}kg)
               </option>
             ))}
-            {isDefault && <option value="default">Sample Data (01 Apr 2026)</option>}
+            {isDefault && <option value="default">No snapshots yet</option>}
           </select>
 
           <label className="btn btn-outline-red" style={{ cursor: 'pointer', margin: 0 }}>
@@ -424,11 +442,11 @@ export default function Snapshot({ isEditing, snapshots = [], setSnapshots }) {
           </thead>
           <tbody>
             {[
-              ['Body fat %', `${currentSnap.bodyFatPct}%`, '15–17%', `${(16 - currentSnap.bodyFatPct).toFixed(1)}%`],
-              ['Muscle mass', `${currentSnap.muscleMass} kg`, '43–45 kg', `+${(44 - currentSnap.muscleMass).toFixed(1)} kg`],
-              ['Visceral fat', `Level ${currentSnap.visceralFat}`, 'Level 6–7', `${6 - currentSnap.visceralFat} lvls`],
-              ['InBody score', `${currentSnap.score}`, '83–87', `+${85 - currentSnap.score} pts`],
-              ['Weight', `${currentSnap.weight} kg`, '82-84 kg', `${(83 - currentSnap.weight).toFixed(1)} kg`],
+              ['Body fat %', `${currentSnap.bodyFatPct}%`, `${goal.bodyFat - 1}–${goal.bodyFat + 1}%`, `${(goal.bodyFat - currentSnap.bodyFatPct).toFixed(1)}%`],
+              ['Muscle mass', `${currentSnap.muscleMass} kg`, `${goal.muscle - 1}–${goal.muscle + 1} kg`, `+${(goal.muscle - currentSnap.muscleMass).toFixed(1)} kg`],
+              ['Visceral fat', `Level ${currentSnap.visceralFat}`, `Level ${goal.visceral}`, `${goal.visceral - currentSnap.visceralFat} lvls`],
+              ['InBody score', `${currentSnap.score}`, `${goal.score - 2}–${Math.min(goal.score + 2, 100)}`, `+${goal.score - currentSnap.score} pts`],
+              ['Weight', `${currentSnap.weight} kg`, `${goal.weight - 1}–${goal.weight + 1} kg`, `${(goal.weight - currentSnap.weight).toFixed(1)} kg`],
             ].map(([m, c, t, g]) => (
               <tr key={m}>
                 <td>{m}</td>

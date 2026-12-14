@@ -175,7 +175,7 @@ function PrintView({ plan, type }) {
         );
       })}
       <div style={{ fontSize: 10, color: '#aaa', textAlign: 'center', marginTop: 20, borderTop: '1px solid #eee', paddingTop: 12, fontFamily: 'DM Mono, monospace' }}>
-        Body Recomposition Protocol · Goal: Cut fat + Build muscle · Daily target: 2,400 kcal
+        Body Recomposition Protocol · Goal: Cut fat + Build muscle{plan.totalCalories ? ` · Daily target: ${plan.totalCalories.toLocaleString('en-US')} kcal` : ''}
       </div>
     </div>
   );
@@ -253,7 +253,7 @@ function MealBlock({ meal, mealIdx, planType, isEditing, onEditMeal, onDeleteMea
   );
 }
 
-export default function Diet({ diet, setDiet, isEditing }) {
+export default function Diet({ diet, setDiet, isEditing, isDemo }) {
   const [planType, setPlanType] = useState('veg');
   const [modal, setModal] = useState(null);
   const [printing, setPrinting] = useState(false);
@@ -320,7 +320,7 @@ export default function Diet({ diet, setDiet, isEditing }) {
           ⎙ Print Diet Plan
         </button>
       </div>
-      <div className="sec-sub">Recomposition deficit · Macros auto-calculated from food items · Changes auto-saved</div>
+      <div className="sec-sub">Recomposition deficit · Macros auto-calculated from food items · {isDemo ? 'Demo: changes reset on reload' : 'Changes auto-saved'}</div>
 
       {/* MACRO SUMMARY */}
       <div className="macro-summary">
@@ -347,10 +347,11 @@ export default function Diet({ diet, setDiet, isEditing }) {
         <div className="card-label">Targets vs Actual</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10, fontSize: 12, textAlign: 'center' }}>
           {[
-            ['Calories', 2400, Math.round(totals.calories), 'var(--white)'],
-            ['Protein', 185, Math.round(totals.protein), '#6b9ef5'],
-            ['Carbs', 255, Math.round(totals.carbs), 'var(--amber)'],
-            ['Fats', 65, Math.round(totals.fats), '#4caf7a'],
+            // Targets come from the plan itself (totalCalories etc.), else the current totals
+            ['Calories', plan.totalCalories || Math.round(totals.calories), Math.round(totals.calories), 'var(--white)'],
+            ['Protein', plan.totalProtein || Math.round(totals.protein), Math.round(totals.protein), '#6b9ef5'],
+            ['Carbs', plan.totalCarbs || Math.round(totals.carbs), Math.round(totals.carbs), 'var(--amber)'],
+            ['Fats', plan.totalFats || Math.round(totals.fats), Math.round(totals.fats), '#4caf7a'],
           ].map(([label, target, actual, color]) => {
             const pct = Math.min(Math.round((actual / target) * 100), 150);
             const good = pct >= 90 && pct <= 115;

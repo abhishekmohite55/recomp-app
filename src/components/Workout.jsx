@@ -64,7 +64,7 @@ function GroupModal({ onSave, onClose, initial }) {
   );
 }
 
-export default function Workout({ workout, setWorkout, isEditing }) {
+export default function Workout({ workout, setWorkout, isEditing, isDemo }) {
   const [activeDay, setActiveDay] = useState(0);
   const [modal, setModal] = useState(null); // { type, dayIdx, groupIdx, exIdx }
 
@@ -132,15 +132,12 @@ export default function Workout({ workout, setWorkout, isEditing }) {
     }
   };
 
+  if (!day) return <div className="sec-sub">No workout days saved yet.</div>;
+
   return (
     <div>
       <div className="sec-title">Workout Plan</div>
-      <div className="sec-sub">6-day split · Click any day · Edit inline · Changes auto-saved</div>
-
-      <div className="alert">
-        <span className="alert-icon">⚠</span>
-        <span>Shoulder protocol active. Machine bench press removed. Pec Dec replaced with cable flies. Face pulls mandatory every shoulder session.</span>
-      </div>
+      <div className="sec-sub">{workout.length}-day split · Click any day · Edit inline · {isDemo ? 'Demo: changes reset on reload' : 'Changes auto-saved'}</div>
 
       {/* WEEK STRIP */}
       <div className="week-strip">

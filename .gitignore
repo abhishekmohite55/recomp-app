@@ -34,3 +34,6 @@ skills-lock.json
 .agent
 build
 graphify-out
+
+# Firestore backups (contain real personal data)
+backups

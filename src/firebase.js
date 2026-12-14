@@ -1,5 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
+import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
 // Your web app's Firebase configuration
 // TODO: Replace these with your actual Firebase project keys
@@ -17,3 +18,7 @@ const app = initializeApp(firebaseConfig);
 
 // Initialize Cloud Firestore and get a reference to the service
 export const db = getFirestore(app);
+
+// Google sign-in for the owner. Firestore rules decide who may read/write.
+export const auth = getAuth(app);
+export const googleProvider = new GoogleAuthProvider();
